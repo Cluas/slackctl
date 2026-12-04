@@ -287,6 +287,13 @@ slackctl user get "@alice"
 slackctl user get U01AAAA
 ```
 
+## Custom emoji
+
+```bash
+# Workspace custom emoji: name -> image URL (aliases resolved)
+slackctl emoji list | jq -r '.[] | select(.url != "") | "\(.name)\t\(.url)"'
+```
+
 ## Listen for new messages (real time)
 
 `slackctl listen` holds a websocket open and prints one JSON object per line as
