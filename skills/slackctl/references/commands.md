@@ -101,6 +101,10 @@ Run `slackctl --help` (or `slackctl <command> --help`) for the full option list.
 - `slackctl user list [--limit <n>] [--include-bots]`
 - `slackctl user get <U...|@handle|handle>`
 
+## Emoji
+
+- `slackctl emoji list` — workspace custom emoji as a JSON array of `{name, url, alias_of?}`, sorted by name. Aliases are resolved to the target's image URL; an alias of a standard (Unicode) emoji has an empty `url` and `alias_of` set. Read-only.
+
 ## Listen
 
 - `slackctl listen` — stream real-time events as JSON Lines over the RTM websocket; runs until interrupted (exit 0), auth fails (`_auth_error`, non-zero exit), Slack refuses the connection for good (`_connect_error`, non-zero exit; Enterprise Grid org-level sessions are not supported), or writing stdout fails (non-zero exit). Read-only.
