@@ -205,12 +205,21 @@ func parseMessage(msg map[string]any, channelID string) *MessageSummary {
 
 // SendMessage posts a message to a channel or thread.
 func (c *Client) SendMessage(channelID, text, threadTS string) (map[string]any, error) {
+	return c.SendMessageBlocks(channelID, text, threadTS, "")
+}
+
+// SendMessageBlocks posts a message with optional Block Kit blocks (a JSON array).
+// When blocks are given, text is still sent as the notification / fallback text.
+func (c *Client) SendMessageBlocks(channelID, text, threadTS, blocks string) (map[string]any, error) {
 	params := map[string]string{
 		"channel": channelID,
 		"text":    text,
 	}
 	if threadTS != "" {
 		params["thread_ts"] = threadTS
+	}
+	if blocks != "" {
+		params["blocks"] = blocks
 	}
 	return c.API("chat.postMessage", params)
 }

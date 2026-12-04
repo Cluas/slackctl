@@ -202,6 +202,7 @@ For Enterprise Grid, the enterprise workspace is used automatically when needed.
 slackctl message send "general" "here is the report"
 slackctl message send U01AAAA "hello via DM"
 slackctl message send "general" "threaded reply" --thread-ts 1700000000.000000
+slackctl message send "general" "Report: 3 open issues (sent by bot)" --blocks '[{"type":"section","text":{"type":"mrkdwn","text":"*Report*: 3 open issues"}},{"type":"context","elements":[{"type":"mrkdwn","text":"sent by bot"}]}]'
 slackctl message edit "general" 1700000000.000000 "updated text"
 slackctl message delete "general" 1700000000.000000
 slackctl message react add "general" 1700000000.000000 "eyes"
@@ -209,6 +210,10 @@ slackctl message react remove "general" 1700000000.000000 "eyes"
 ```
 
 Send to a user ID opens a DM automatically.
+
+With `--blocks` (inline JSON array, `@file`, or `-` for stdin), `<text>` is
+still required: notifications and `message list` show only `<text>`, not the
+block content, so put the full plain-text version of the message there.
 
 ## List channels + create/invite
 
