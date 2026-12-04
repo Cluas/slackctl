@@ -202,6 +202,7 @@ For Enterprise Grid, the enterprise workspace is used automatically when needed.
 slackctl message send "general" "here is the report"
 slackctl message send U01AAAA "hello via DM"
 slackctl message send "general" "threaded reply" --thread-ts 1700000000.000000
+slackctl message send "general" "fallback text" --blocks '[{"type":"section","text":{"type":"mrkdwn","text":"*Report*"}},{"type":"context","elements":[{"type":"mrkdwn","text":"sent by bot"}]}]'
 slackctl message edit "general" 1700000000.000000 "updated text"
 slackctl message delete "general" 1700000000.000000
 slackctl message react add "general" 1700000000.000000 "eyes"
