@@ -38,7 +38,7 @@ Run `slackctl --help` (or `slackctl <command> --help`) for the full option list.
   - Posts a message. If target is a user ID (`U...`), opens a DM automatically.
   - Options:
     - `--thread-ts <seconds>.<micros>` (reply in thread)
-    - `--blocks <json|@file|->` (Block Kit blocks as a JSON array; `<text>` becomes the notification fallback)
+    - `--blocks <json|@file|->` (Block Kit blocks as a JSON array, validated before any API call; `<text>` is what notifications and `message list` show, so write the full plain-text version there, not a placeholder)
 
 - `slackctl message edit <url-or-channel> <timestamp> <text>`
   - Edit a message's text.

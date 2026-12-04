@@ -25,7 +25,7 @@ func TestReadBlocksFile(t *testing.T) {
 }
 
 func TestReadBlocksRejectsNonArray(t *testing.T) {
-	for _, v := range []string{`{"type":"divider"}`, `not json`} {
+	for _, v := range []string{`{"type":"divider"}`, `not json`, `null`, ``} {
 		if _, err := readBlocks(v); err == nil {
 			t.Fatalf("expected error for %q", v)
 		}

@@ -87,11 +87,8 @@ func newMessageSendCmd() *cobra.Command {
 		Short: "Post a message to a channel or thread",
 		Args:  cobra.MinimumNArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			client, channelID, err := resolveChannel(args[0])
-			if err != nil {
-				return err
-			}
-			text := strings.Join(args[1:], " ")
+			// Validate --blocks first: a typo should not cost an API call or
+			// open a DM.
 			if blocks != "" {
 				raw, err := readBlocks(blocks)
 				if err != nil {
@@ -99,6 +96,11 @@ func newMessageSendCmd() *cobra.Command {
 				}
 				blocks = raw
 			}
+			client, channelID, err := resolveChannel(args[0])
+			if err != nil {
+				return err
+			}
+			text := strings.Join(args[1:], " ")
 			resp, err := client.SendMessageBlocks(channelID, text, threadTS, blocks)
 			if err != nil {
 				return err
@@ -107,7 +109,7 @@ func newMessageSendCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&threadTS, "thread-ts", "", "Reply in thread")
-	cmd.Flags().StringVar(&blocks, "blocks", "", "Block Kit blocks as a JSON array (inline, @file, or - for stdin); <text> becomes the notification fallback")
+	cmd.Flags().StringVar(&blocks, "blocks", "", "Block Kit blocks as a JSON array (inline, @file, or - for stdin); <text> is still what notifications and message list show")
 	return cmd
 }
 
@@ -130,6 +132,9 @@ func readBlocks(v string) (string, error) {
 	var arr []any
 	if err := json.Unmarshal(data, &arr); err != nil {
 		return "", fmt.Errorf("--blocks must be a JSON array: %w", err)
+	}
+	if arr == nil { // JSON null unmarshals into a nil slice without error
+		return "", fmt.Errorf("--blocks must be a JSON array, got null")
 	}
 	return string(data), nil
 }
