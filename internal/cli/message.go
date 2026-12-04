@@ -1,7 +1,10 @@
 package cli
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -78,7 +81,7 @@ func newMessageListCmd() *cobra.Command {
 }
 
 func newMessageSendCmd() *cobra.Command {
-	var threadTS string
+	var threadTS, blocks string
 	cmd := &cobra.Command{
 		Use:   "send <channel-or-url> <text>",
 		Short: "Post a message to a channel or thread",
@@ -89,7 +92,14 @@ func newMessageSendCmd() *cobra.Command {
 				return err
 			}
 			text := strings.Join(args[1:], " ")
-			resp, err := client.SendMessage(channelID, text, threadTS)
+			if blocks != "" {
+				raw, err := readBlocks(blocks)
+				if err != nil {
+					return err
+				}
+				blocks = raw
+			}
+			resp, err := client.SendMessageBlocks(channelID, text, threadTS, blocks)
 			if err != nil {
 				return err
 			}
@@ -97,7 +107,31 @@ func newMessageSendCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&threadTS, "thread-ts", "", "Reply in thread")
+	cmd.Flags().StringVar(&blocks, "blocks", "", "Block Kit blocks as a JSON array (inline, @file, or - for stdin); <text> becomes the notification fallback")
 	return cmd
+}
+
+// readBlocks accepts a Block Kit JSON array inline, "@file", or "-" for stdin,
+// and checks that it is a JSON array before sending.
+func readBlocks(v string) (string, error) {
+	var data []byte
+	var err error
+	switch {
+	case v == "-":
+		data, err = io.ReadAll(os.Stdin)
+	case strings.HasPrefix(v, "@"):
+		data, err = os.ReadFile(v[1:])
+	default:
+		data = []byte(v)
+	}
+	if err != nil {
+		return "", fmt.Errorf("read blocks: %w", err)
+	}
+	var arr []any
+	if err := json.Unmarshal(data, &arr); err != nil {
+		return "", fmt.Errorf("--blocks must be a JSON array: %w", err)
+	}
+	return string(data), nil
 }
 
 func newMessageEditCmd() *cobra.Command {
