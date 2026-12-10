@@ -68,7 +68,10 @@ neither (such as link unfurls, which render through `blocks`) are omitted.
 ]
 ```
 
-The `messages` field is only present when `--fetch` is used.
+The `messages` field is only present when `--fetch` is used. With `--fetch`, it is `[]` when
+the channel has nothing new. If fetching a channel fails, that channel has an `error` string
+(for example `"Slack API error: not_in_channel"`) instead of `messages`. With no unread
+channels, the output is `[]`.
 
 ## Search shapes
 

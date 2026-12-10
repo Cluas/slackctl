@@ -303,6 +303,7 @@ func newMessageUnreadCmd() *cobra.Command {
 				for i := range unreads {
 					msgs, err := client.FetchUnreadMessages(unreads[i].ChannelID, maxPerChannel)
 					if err != nil {
+						unreads[i].Error = err.Error()
 						continue
 					}
 					unreads[i].Messages = msgs
