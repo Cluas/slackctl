@@ -34,6 +34,16 @@ Run `slackctl --help` (or `slackctl <command> --help`) for the full option list.
     - `--fetch` (also retrieve unread message content)
     - `--max-per-channel <n>` (default `10`, with `--fetch`)
 
+- `slackctl message threads`
+  - Lists threads you replied in, were mentioned in, or follow, newest activity first
+    (the Slack client's Threads view). Uses the undocumented
+    `subscriptions.thread.getTimestamps` endpoint, so it needs browser auth.
+  - Options:
+    - `--limit <n>` (default `50`)
+    - `--unread` (only threads with unread replies)
+    - `--fetch` (also retrieve thread messages, root first)
+    - `--max-per-thread <n>` (default `10`, with `--fetch`)
+
 - `slackctl message send <channel-or-url> <text>`
   - Posts a message. If target is a user ID (`U...`), opens a DM automatically.
   - Options:
