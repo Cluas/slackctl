@@ -90,6 +90,8 @@ The `messages` field is only present when `--fetch` is used.
 }
 ```
 
+`messages` / `files` is `[]` when nothing matches.
+
 ## File shapes
 
 - `file upload` returns the uploaded file info:

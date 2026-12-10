@@ -4,27 +4,29 @@ import (
 	"strconv"
 )
 
+// searchPageMax is the largest page size search.messages / search.files accept.
+// Larger counts are not rejected: Slack answers with a max_count_limit warning
+// and silently falls back to 20 results per page.
+const searchPageMax = 100
+
 // SearchResult holds search results.
 type SearchResult struct {
-	Messages []MessageSummary `json:"messages,omitempty"`
-	Files    []FileSummary    `json:"files,omitempty"`
+	Messages []MessageSummary `json:"messages,omitzero"`
+	Files    []FileSummary    `json:"files,omitzero"`
 	Total    int              `json:"total"`
 }
 
 // SearchMessages searches messages via search.messages API.
 func (c *Client) SearchMessages(query string, count int) (*SearchResult, error) {
-	resp, err := c.API("search.messages", map[string]string{
+	matches, total, err := c.searchPages("search.messages", "messages", map[string]string{
 		"query": query,
-		"count": strconv.Itoa(count),
 		"sort":  "timestamp",
-	})
+	}, count)
 	if err != nil {
 		return nil, err
 	}
 
-	result := &SearchResult{}
-	msgs := toRecord(resp["messages"])
-	matches := getArray(msgs, "matches")
+	result := &SearchResult{Messages: []MessageSummary{}, Total: total}
 	for _, m := range matches {
 		rec := toRecord(m)
 		channelRec := toRecord(rec["channel"])
@@ -33,25 +35,19 @@ func (c *Client) SearchMessages(query string, count int) (*SearchResult, error) 
 		msg.ChannelName = stringVal(channelRec, "name")
 		result.Messages = append(result.Messages, *msg)
 	}
-	if total, ok := msgs["total"].(float64); ok {
-		result.Total = int(total)
-	}
 	return result, nil
 }
 
 // SearchFiles searches files via search.files API.
 func (c *Client) SearchFiles(query string, count int) (*SearchResult, error) {
-	resp, err := c.API("search.files", map[string]string{
+	matches, total, err := c.searchPages("search.files", "files", map[string]string{
 		"query": query,
-		"count": strconv.Itoa(count),
-	})
+	}, count)
 	if err != nil {
 		return nil, err
 	}
 
-	result := &SearchResult{}
-	files := toRecord(resp["files"])
-	matches := getArray(files, "matches")
+	result := &SearchResult{Files: []FileSummary{}, Total: total}
 	for _, f := range matches {
 		fm := toRecord(f)
 		result.Files = append(result.Files, FileSummary{
@@ -63,8 +59,33 @@ func (c *Client) SearchFiles(query string, count int) (*SearchResult, error) {
 			URL:      stringVal(fm, "url_private"),
 		})
 	}
-	if total, ok := files["total"].(float64); ok {
-		result.Total = int(total)
-	}
 	return result, nil
+}
+
+// searchPages requests pages of at most searchPageMax results until count
+// matches are collected or the results run out. key is the response field
+// holding matches and paging ("messages" or "files").
+func (c *Client) searchPages(method, key string, params map[string]string, count int) ([]any, int, error) {
+	params["count"] = strconv.Itoa(min(count, searchPageMax))
+	var matches []any
+	total := 0
+	for page := 1; ; page++ {
+		params["page"] = strconv.Itoa(page)
+		resp, err := c.API(method, params)
+		if err != nil {
+			return nil, 0, err
+		}
+		rec := toRecord(resp[key])
+		got := getArray(rec, "matches")
+		matches = append(matches, got...)
+		total = intVal(rec, "total")
+		pages := intVal(toRecord(rec["paging"]), "pages")
+		if len(got) == 0 || len(matches) >= count || page >= pages {
+			break
+		}
+	}
+	if len(matches) > count {
+		matches = matches[:count]
+	}
+	return matches, total, nil
 }
