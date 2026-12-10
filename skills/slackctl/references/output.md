@@ -53,6 +53,29 @@ neither (such as link unfurls, which render through `blocks`) are omitted.
 ]
 ```
 
+- `message threads` returns an array of thread subscriptions, newest activity first:
+
+```json
+[
+  {
+    "channel_id": "C123",
+    "channel_name": "general",
+    "thread_ts": "1700000000.000100",
+    "latest": "1700000500.000200",
+    "last_read": "1700000300.000000",
+    "unread": true,
+    "messages": [
+      {"channel_id": "C123", "ts": "1700000000.000100", "user": "U123", "text": "..."}
+    ]
+  }
+]
+```
+
+`thread_ts` is the root message; pass it to `message list <channel> --thread-ts`. `unread` is
+`latest > last_read`. `priority` appears when Slack marks the thread as priority. `messages`
+(root first) is only present with `--fetch`; if fetching a thread fails, that thread has an
+`error` string instead.
+
 - `message unread` returns an array of channels with unread info:
 
 ```json

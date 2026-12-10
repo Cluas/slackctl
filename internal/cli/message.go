@@ -22,6 +22,7 @@ func newMessageCmd() *cobra.Command {
 		newMessageListCmd(),
 		newMessageUnreadCmd(),
 		newMessageSavedCmd(),
+		newMessageThreadsCmd(),
 		newMessageSendCmd(),
 		newMessageEditCmd(),
 		newMessageDeleteCmd(),
@@ -372,6 +373,63 @@ func newMessageSavedCmd() *cobra.Command {
 	cmd.Flags().IntVar(&limit, "limit", 50, "Max items to return")
 	cmd.Flags().StringVar(&filter, "filter", "", "Filter: saved (in progress), completed, or archived (default: all)")
 	cmd.Flags().BoolVar(&fetchMessages, "fetch", false, "Also fetch saved message content")
+	return cmd
+}
+
+func newMessageThreadsCmd() *cobra.Command {
+	var limit int
+	var unreadOnly bool
+	var fetchMessages bool
+	var maxPerThread int
+	cmd := &cobra.Command{
+		Use:   "threads",
+		Short: "List threads you are subscribed to (Threads view)",
+		Long: `List threads you replied in, were mentioned in, or follow, newest activity first.
+
+Uses subscriptions.thread.getTimestamps, the undocumented endpoint behind the
+Slack client's Threads view. Requires browser auth (xoxc/xoxd).`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, _, err := auth.ResolveClient(workspaceFlag)
+			if err != nil {
+				return err
+			}
+			threads, err := client.FetchThreadSubscriptions(limit, unreadOnly)
+			if err != nil {
+				// Enterprise Grid: like client.counts, this only works on the enterprise org URL.
+				errMsg := err.Error()
+				if strings.Contains(errMsg, "team_is_restricted") || strings.Contains(errMsg, "enterprise_is_restricted") {
+					eClient, _, eErr := auth.ResolveEnterpriseClient()
+					if eErr == nil && eClient != nil {
+						threads, err = eClient.FetchThreadSubscriptions(limit, unreadOnly)
+					}
+				}
+				if err != nil {
+					return err
+				}
+			}
+			names := map[string]string{}
+			for i := range threads {
+				ch := threads[i].ChannelID
+				if _, ok := names[ch]; !ok {
+					names[ch], _ = client.ResolveChannelName(ch)
+				}
+				threads[i].ChannelName = names[ch]
+				if fetchMessages {
+					msgs, err := client.FetchThread(ch, threads[i].ThreadTS, maxPerThread)
+					if err != nil {
+						threads[i].Error = err.Error()
+						continue
+					}
+					threads[i].Messages = msgs
+				}
+			}
+			return printJSON(threads)
+		},
+	}
+	cmd.Flags().IntVar(&limit, "limit", 50, "Max threads to return")
+	cmd.Flags().BoolVar(&unreadOnly, "unread", false, "Only threads with unread replies")
+	cmd.Flags().BoolVar(&fetchMessages, "fetch", false, "Also fetch thread messages (root first)")
+	cmd.Flags().IntVar(&maxPerThread, "max-per-thread", 10, "Max messages per thread (with --fetch)")
 	return cmd
 }
 
