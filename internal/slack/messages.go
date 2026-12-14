@@ -17,6 +17,7 @@ type MessageSummary struct {
 	UserName    string              `json:"user_name,omitempty"`
 	Text        string              `json:"text,omitempty"`
 	Attachments []AttachmentSummary `json:"attachments,omitempty"`
+	BlocksText  string              `json:"blocks_text,omitempty"`
 	Reactions   []Reaction          `json:"reactions,omitempty"`
 	Files       []FileSummary       `json:"files,omitempty"`
 	ReplyCount  int                 `json:"reply_count,omitempty"`
@@ -143,6 +144,15 @@ func parseMessage(msg map[string]any, channelID string) *MessageSummary {
 
 	// Attachment bodies roughly double the size of a channel's output, so they
 	// are opt-in via --attachments.
+	if includeAttachments() && summary.Text != "" {
+		// Bots usually send a one-line "text" for notifications and put the
+		// actual body in blocks; without this the body is never shown.
+		if blocks, ok := msg["blocks"].([]any); ok {
+			if s := renderBlocks(blocks); s != "" && s != summary.Text {
+				summary.BlocksText = s
+			}
+		}
+	}
 	if atts, ok := msg["attachments"].([]any); ok && includeAttachments() {
 		for _, a := range atts {
 			am := toRecord(a)
@@ -319,6 +329,11 @@ func renderBlocks(blocks []any) string {
 		case "section", "header":
 			if v := renderTextObject(bm["text"]); v != "" {
 				lines = append(lines, v)
+			}
+			for _, f := range getArray(bm, "fields") {
+				if v := renderTextObject(f); v != "" {
+					lines = append(lines, v)
+				}
 			}
 		case "context":
 			var elems []string
