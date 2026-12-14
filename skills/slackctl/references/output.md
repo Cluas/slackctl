@@ -44,6 +44,24 @@ The `attachments` field is only present when `--attachments` is used. It
 projects only the `title` and `text` of each attachment; attachments with
 neither (such as link unfurls, which render through `blocks`) are omitted.
 
+Bots and apps often send a one-line `text` for notifications and put the real
+body in Block Kit `blocks`. With `--attachments`, that body is added as
+`blocks_text` (header, section text and fields, and context, one per line):
+
+```json
+{
+  "channel_id": "C123",
+  "ts": "1700000000.000000",
+  "user_name": "ci-bot",
+  "text": "Build failed · linux",
+  "blocks_text": "Build failed\n*Version*\n1.2.3\n*OS*\nlinux"
+}
+```
+
+`blocks_text` is left out when the blocks render to nothing or to the same
+string as `text`. When `text` is empty, the rendered blocks go into `text`
+instead, as before.
+
 - `message list` returns an array of message objects:
 
 ```json

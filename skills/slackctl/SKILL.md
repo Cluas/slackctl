@@ -152,7 +152,9 @@ slackctl --attachments message list "general" --limit 20
 ```
 
 `--attachments` is off by default. Pass it when the message body lives in
-attachments rather than `text`.
+attachments or Block Kit blocks rather than `text` (bot cards usually keep a
+one-line `text` and put the body in `blocks`, which then shows up as
+`blocks_text`).
 
 ## Get unread messages
 
