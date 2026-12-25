@@ -1,6 +1,7 @@
 package slack
 
 import (
+	"fmt"
 	"strconv"
 )
 
@@ -66,6 +67,9 @@ func (c *Client) SearchFiles(query string, count int) (*SearchResult, error) {
 // matches are collected or the results run out. key is the response field
 // holding matches and paging ("messages" or "files").
 func (c *Client) searchPages(method, key string, params map[string]string, count int) ([]any, int, error) {
+	if count < 1 {
+		return nil, 0, fmt.Errorf("limit must be at least 1, got %d", count)
+	}
 	params["count"] = strconv.Itoa(min(count, searchPageMax))
 	var matches []any
 	total := 0

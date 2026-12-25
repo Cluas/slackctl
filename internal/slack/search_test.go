@@ -96,3 +96,15 @@ func TestSearchMessages_NoMatchesEmitsEmptyArray(t *testing.T) {
 		t.Errorf("got %s, want messages as []", out)
 	}
 }
+
+func TestSearchMessages_RejectsNonPositiveLimit(t *testing.T) {
+	c, calls := fakeSearch(t, 250)
+	for _, limit := range []int{0, -1} {
+		if _, err := c.SearchMessages("deploy", limit); err == nil {
+			t.Errorf("limit %d: want an error", limit)
+		}
+	}
+	if len(*calls) != 0 {
+		t.Errorf("made %d requests, want 0", len(*calls))
+	}
+}
