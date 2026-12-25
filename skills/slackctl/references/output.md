@@ -58,9 +58,8 @@ body in Block Kit `blocks`. With `--attachments`, that body is added as
 }
 ```
 
-`blocks_text` is left out when the blocks render to nothing or to the same
-string as `text`, and when there is no section, header or context block (an
-ordinary user message has a `rich_text` block that only mirrors `text`). When `text` is empty, the rendered blocks go into `text`
+`blocks_text` is left out when the blocks only repeat `text`, that is, when
+they contain no word that `text` lacks. When `text` is empty, the rendered blocks go into `text`
 instead, as before.
 
 Slack's `text` fallback leaves out table blocks. When a message contains a

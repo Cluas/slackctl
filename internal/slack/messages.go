@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // MessageSummary is the core message data structure.
@@ -145,11 +146,9 @@ func parseMessage(msg map[string]any, channelID string) *MessageSummary {
 	}
 
 	// Bots often send a one-line "text" for notifications and put the actual
-	// body in blocks. rich_text and table blocks are not a reason to add it:
-	// the former mirror "text" and the latter are already in it.
-	if blocks, ok := msg["blocks"].([]any); ok && includeAttachments() && summary.Text != "" &&
-		(hasBlockType(blocks, "section") || hasBlockType(blocks, "header") || hasBlockType(blocks, "context")) {
-		if s := renderBlocks(blocks); s != summary.Text {
+	// body in blocks. Blocks that only mirror "text" are left out.
+	if blocks, ok := msg["blocks"].([]any); ok && includeAttachments() && summary.Text != "" {
+		if s := renderBlocks(blocks); hasNewWords(s, summary.Text) {
 			summary.BlocksText = s
 		}
 	}
@@ -367,6 +366,25 @@ func renderBlocks(blocks []any) string {
 		lines = lines[:n-1]
 	}
 	return strings.Join(lines, "\n")
+}
+
+// hasNewWords reports whether s contains a word that text does not. Comparing
+// words ignores the small differences between blocks and the "text" that
+// mirrors them, such as whitespace, markup, or 🎉 versus :tada:.
+func hasNewWords(s, text string) bool {
+	words := func(s string) []string {
+		return strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	}
+	known := map[string]bool{}
+	for _, w := range words(text) {
+		known[w] = true
+	}
+	for _, w := range words(s) {
+		if !known[w] {
+			return true
+		}
+	}
+	return false
 }
 
 // renderTextObject extracts text from a Block Kit text object
