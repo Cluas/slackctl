@@ -44,6 +44,38 @@ The `attachments` field is only present when `--attachments` is used. It
 projects only the `title` and `text` of each attachment; attachments with
 neither (such as link unfurls, which render through `blocks`) are omitted.
 
+Bots and apps often send a one-line `text` for notifications and put the real
+body in Block Kit `blocks`. With `--attachments`, that body is added as
+`blocks_text` (header, section text and fields, and context, one per line):
+
+```json
+{
+  "channel_id": "C123",
+  "ts": "1700000000.000000",
+  "user_name": "ci-bot",
+  "text": "Build failed · linux",
+  "blocks_text": "Build failed\n*Version*\n1.2.3\n*OS*\nlinux"
+}
+```
+
+`blocks_text` is left out when the blocks only repeat `text`, that is, when
+they contain no word that `text` lacks. When `text` is empty, the rendered blocks go into `text`
+instead, as before.
+
+Slack's `text` fallback leaves out table blocks. When a message contains a
+`table` block, `text` is rebuilt from its blocks instead: rich text as mrkdwn
+and each table as a Markdown table (first row as header):
+
+```text
+*Summary*
+| Keyword | Result |
+| --- | --- |
+| `FOO_BAR` | not found |
+```
+
+If the message also has a block type `slackctl` cannot render, the original
+`text` is kept and the tables are appended after it.
+
 - `message list` returns an array of message objects:
 
 ```json
@@ -52,6 +84,30 @@ neither (such as link unfurls, which render through `blocks`) are omitted.
   {"channel_id": "C123", "ts": "...", "user": "U456", "text": "..."}
 ]
 ```
+
+- `message threads` returns an array of thread subscriptions, newest activity first:
+
+```json
+[
+  {
+    "channel_id": "C123",
+    "channel_name": "general",
+    "thread_ts": "1700000000.000100",
+    "latest": "1700000500.000200",
+    "last_read": "1700000300.000000",
+    "unread": true,
+    "messages": [
+      {"channel_id": "C123", "ts": "1700000000.000100", "user": "U123", "text": "..."}
+    ]
+  }
+]
+```
+
+`thread_ts` is the root message; pass it to `message list <channel> --thread-ts`. `unread` is
+`latest > last_read`. `priority` appears when Slack marks the thread as priority. `messages`
+is only present with `--fetch`: the root, then the newest replies in time order (only unread
+ones when `unread` is true); if fetching a thread fails, that thread has an
+`error` string instead.
 
 - `message unread` returns an array of channels with unread info:
 
@@ -68,7 +124,10 @@ neither (such as link unfurls, which render through `blocks`) are omitted.
 ]
 ```
 
-The `messages` field is only present when `--fetch` is used.
+The `messages` field is only present when `--fetch` is used. With `--fetch`, it is `[]` when
+the channel has nothing new. If fetching a channel fails, that channel has an `error` string
+(for example `"Slack API error: not_in_channel"`) instead of `messages`. With no unread
+channels, the output is `[]`.
 
 ## Search shapes
 
@@ -89,6 +148,8 @@ The `messages` field is only present when `--fetch` is used.
   "total": 5
 }
 ```
+
+`messages` / `files` is `[]` when nothing matches.
 
 ## File shapes
 

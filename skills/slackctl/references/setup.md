@@ -16,14 +16,21 @@ Ask the user before installing anything.
 
 ## Auth
 
-Credentials are read from local apps: Slack Desktop first, then Chrome, Brave, Firefox.
-Cookie decryption: macOS Keychain, Linux Secret Service (`secret-tool`, falls back
-to the `peanuts` password), Windows DPAPI. Firefox cookies are plaintext.
+Credentials are read from local apps. All four `auth import-*` commands work on
+macOS, Linux and Windows.
+Cookie decryption: macOS Keychain, Linux Secret Service (`secret-tool` from
+`libsecret-tools` / `libsecret`, falls back to the `peanuts` password), Windows DPAPI. Firefox cookies are plaintext.
+
+Use one import command, then check it. `whoami` lists the configured workspaces
+with secrets redacted:
 
 ```bash
-slackctl auth import-desktop   # or: import-chrome / import-brave / import-firefox
+slackctl auth import-desktop
+slackctl auth import-chrome
+slackctl auth import-brave
+slackctl auth import-firefox
 slackctl auth test
-slackctl auth whoami           # configured workspaces, secrets redacted
+slackctl auth whoami
 ```
 
 Manual alternatives:
