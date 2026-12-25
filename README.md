@@ -94,7 +94,8 @@ slackctl
 │   ├── edit <target> <ts>  # Edit a message
 │   ├── delete <target> [ts]# Delete a message
 │   ├── react add|remove    # Manage reactions
-│   └── saved               # List saved-for-later messages (Later)
+│   ├── saved               # List saved-for-later messages (Later)
+│   └── threads             # List threads you are subscribed to
 ├── canvas
 │   └── get <url-or-id>     # Fetch canvas as Markdown
 ├── search
