@@ -140,19 +140,22 @@ func parseMessage(msg map[string]any, channelID string) *MessageSummary {
 	// "text" and render entirely through Block Kit blocks/attachments.
 	if summary.Text == "" {
 		summary.Text = renderBlockKitText(msg)
+	} else if blocks, ok := msg["blocks"].([]any); ok && hasBlockType(blocks, "table") {
+		summary.Text = textWithTables(summary.Text, blocks)
+	}
+
+	// Bots often send a one-line "text" for notifications and put the actual
+	// body in blocks. rich_text and table blocks are not a reason to add it:
+	// the former mirror "text" and the latter are already in it.
+	if blocks, ok := msg["blocks"].([]any); ok && includeAttachments() && summary.Text != "" &&
+		(hasBlockType(blocks, "section") || hasBlockType(blocks, "header") || hasBlockType(blocks, "context")) {
+		if s := renderBlocks(blocks); s != summary.Text {
+			summary.BlocksText = s
+		}
 	}
 
 	// Attachment bodies roughly double the size of a channel's output, so they
 	// are opt-in via --attachments.
-	if includeAttachments() && summary.Text != "" {
-		// Bots usually send a one-line "text" for notifications and put the
-		// actual body in blocks; without this the body is never shown.
-		if blocks, ok := msg["blocks"].([]any); ok {
-			if s := renderBlocks(blocks); s != "" && s != summary.Text {
-				summary.BlocksText = s
-			}
-		}
-	}
 	if atts, ok := msg["attachments"].([]any); ok && includeAttachments() {
 		for _, a := range atts {
 			am := toRecord(a)
@@ -318,9 +321,9 @@ func renderAttachment(att map[string]any) string {
 	return strings.Join(lines, "\n")
 }
 
-// renderBlocks joins the readable text of section/header/context blocks.
-// Structural blocks (divider, actions, input, image, ...) carry no message
-// text and are skipped.
+// renderBlocks joins the readable text of section/header/context/rich_text
+// blocks and renders table blocks as Markdown tables. Structural blocks
+// (divider, actions, input, image, ...) carry no message text and are skipped.
 func renderBlocks(blocks []any) string {
 	var lines []string
 	for _, b := range blocks {
@@ -335,6 +338,18 @@ func renderBlocks(blocks []any) string {
 					lines = append(lines, v)
 				}
 			}
+		case "rich_text":
+			if v := renderRichText(bm); v != "" {
+				lines = append(lines, v)
+			}
+		case "table":
+			// Blank lines around the table so Markdown renders it as one.
+			if v := renderTable(bm); v != "" {
+				if len(lines) > 0 {
+					lines = append(lines, "")
+				}
+				lines = append(lines, v, "")
+			}
 		case "context":
 			var elems []string
 			for _, e := range getArray(bm, "elements") {
@@ -346,6 +361,10 @@ func renderBlocks(blocks []any) string {
 				lines = append(lines, strings.Join(elems, "  "))
 			}
 		}
+	}
+	// Drop the blank line a trailing table leaves behind.
+	if n := len(lines); n > 0 && lines[n-1] == "" {
+		lines = lines[:n-1]
 	}
 	return strings.Join(lines, "\n")
 }

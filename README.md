@@ -103,6 +103,8 @@ slackctl
 ├── user
 │   ├── list                # List workspace users
 │   └── get <id-or-handle>  # Get user info
+├── emoji
+│   └── list                # List workspace custom emoji
 ├── channel
 │   ├── list                # List conversations
 │   ├── new <name>          # Create a channel

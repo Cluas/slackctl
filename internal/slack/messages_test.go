@@ -296,3 +296,44 @@ func TestParseMessageRendersSectionFieldsWhenTextIsEmpty(t *testing.T) {
 		t.Errorf("Text = %q", got.Text)
 	}
 }
+
+func TestParseMessageSkipsBlocksTextForUserMessages(t *testing.T) {
+	t.Setenv("SLACKCTL_ATTACHMENTS", "1")
+
+	// The rich_text block mirrors "text" but renders slightly differently.
+	msg := map[string]any{
+		"ts":   "123.456",
+		"text": "fix :tada: now",
+		"blocks": []any{
+			map[string]any{"type": "rich_text", "elements": []any{
+				map[string]any{"type": "rich_text_section", "elements": []any{
+					map[string]any{"type": "text", "text": "fix "},
+					map[string]any{"type": "emoji", "name": "tada", "unicode": "1f389"},
+					map[string]any{"type": "text", "text": " now"},
+				}},
+			}},
+		},
+	}
+	if got := parseMessage(msg, "C123"); got.BlocksText != "" {
+		t.Errorf("BlocksText = %q, want empty for a plain user message", got.BlocksText)
+	}
+}
+
+func TestParseMessageKeepsSectionFieldsNextToTable(t *testing.T) {
+	msg := map[string]any{
+		"ts":   "123.456",
+		"text": "Report. Owner: alice",
+		"blocks": []any{
+			map[string]any{"type": "section", "fields": []any{
+				map[string]any{"type": "mrkdwn", "text": "Owner: alice"},
+			}},
+			map[string]any{"type": "table", "rows": []any{
+				[]any{map[string]any{"type": "raw_text", "text": "Region"}},
+			}},
+		},
+	}
+	want := "Owner: alice\n\n| Region |\n| --- |"
+	if got := parseMessage(msg, "C123").Text; got != want {
+		t.Errorf("Text = %q, want %q", got, want)
+	}
+}

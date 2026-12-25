@@ -45,6 +45,7 @@ func NewRootCmd() *cobra.Command {
 		newChannelCmd(),
 		newFileCmd(),
 		newListenCmd(),
+		newEmojiCmd(),
 	)
 	return root
 }

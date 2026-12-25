@@ -59,8 +59,23 @@ body in Block Kit `blocks`. With `--attachments`, that body is added as
 ```
 
 `blocks_text` is left out when the blocks render to nothing or to the same
-string as `text`. When `text` is empty, the rendered blocks go into `text`
+string as `text`, and when there is no section, header or context block (an
+ordinary user message has a `rich_text` block that only mirrors `text`). When `text` is empty, the rendered blocks go into `text`
 instead, as before.
+
+Slack's `text` fallback leaves out table blocks. When a message contains a
+`table` block, `text` is rebuilt from its blocks instead: rich text as mrkdwn
+and each table as a Markdown table (first row as header):
+
+```text
+*Summary*
+| Keyword | Result |
+| --- | --- |
+| `FOO_BAR` | not found |
+```
+
+If the message also has a block type `slackctl` cannot render, the original
+`text` is kept and the tables are appended after it.
 
 - `message list` returns an array of message objects:
 
@@ -86,7 +101,10 @@ instead, as before.
 ]
 ```
 
-The `messages` field is only present when `--fetch` is used.
+The `messages` field is only present when `--fetch` is used. With `--fetch`, it is `[]` when
+the channel has nothing new. If fetching a channel fails, that channel has an `error` string
+(for example `"Slack API error: not_in_channel"`) instead of `messages`. With no unread
+channels, the output is `[]`.
 
 ## Search shapes
 
@@ -107,6 +125,8 @@ The `messages` field is only present when `--fetch` is used.
   "total": 5
 }
 ```
+
+`messages` / `files` is `[]` when nothing matches.
 
 ## File shapes
 
