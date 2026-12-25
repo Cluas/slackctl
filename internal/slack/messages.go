@@ -140,11 +140,7 @@ func parseMessage(msg map[string]any, channelID string) *MessageSummary {
 	if summary.Text == "" {
 		summary.Text = renderBlockKitText(msg)
 	} else if blocks, ok := msg["blocks"].([]any); ok && hasBlockType(blocks, "table") {
-		// Slack's "text" fallback omits table blocks entirely, so a message
-		// with tables is rendered from its blocks instead.
-		if s := renderBlocks(blocks); s != "" {
-			summary.Text = s
-		}
+		summary.Text = textWithTables(summary.Text, blocks)
 	}
 
 	// Attachment bodies roughly double the size of a channel's output, so they

@@ -158,3 +158,40 @@ func TestParseMessageRendersRichTextWhenTextEmpty(t *testing.T) {
 		t.Errorf("Text = %q, want %q", got, "only blocks")
 	}
 }
+
+func TestParseMessageKeepsTextWhenABlockIsNotRendered(t *testing.T) {
+	table := map[string]any{"type": "table", "rows": []any{
+		[]any{rtCell(rtText("Region", nil))},
+		[]any{rtCell(rtText("us", nil))},
+	}}
+	const wantTable = "| Region |\n| --- |\n| us |"
+	tests := []struct {
+		name  string
+		other map[string]any
+		want  string
+	}{
+		{"unknown block", map[string]any{"type": "markdown", "text": "see chart"}, "Report. see chart\n\n" + wantTable},
+		{"divider", map[string]any{"type": "divider"}, wantTable},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			msg := map[string]any{"ts": "1.2", "text": "Report. see chart", "blocks": []any{tt.other, table}}
+			if got := parseMessage(msg, "C1").Text; got != tt.want {
+				t.Errorf("Text = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestRenderInlineEscapesLikeSlackText(t *testing.T) {
+	got := renderInline([]any{
+		rtText("<@U1> a & b ", nil),
+		rtText("x > y", bold),
+		map[string]any{"type": "link", "url": "https://x.test/?a=1&b=2", "text": "a & b"},
+		map[string]any{"type": "user", "user_id": "U1"},
+	})
+	want := "&lt;@U1&gt; a &amp; b *x &gt; y*<https://x.test/?a=1&amp;b=2|a &amp; b><@U1>"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

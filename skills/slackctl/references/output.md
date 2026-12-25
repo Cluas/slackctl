@@ -55,6 +55,9 @@ and each table as a Markdown table (first row as header):
 | `FOO_BAR` | not found |
 ```
 
+If the message also has a block type `slackctl` cannot render, the original
+`text` is kept and the tables are appended after it.
+
 - `message list` returns an array of message objects:
 
 ```json

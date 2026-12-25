@@ -15,6 +15,51 @@ func hasBlockType(blocks []any, blockType string) bool {
 	return false
 }
 
+// textWithTables returns the text of a message that has table blocks. Slack's
+// "text" fallback omits tables, so the message is rendered from its blocks.
+// If some block might hold text that renderBlocks drops, the original text is
+// kept and the tables are appended to it, so nothing is lost.
+func textWithTables(text string, blocks []any) string {
+	var tables []any
+	complete := true
+	for _, b := range blocks {
+		bm := toRecord(b)
+		if stringVal(bm, "type") == "table" {
+			tables = append(tables, b)
+		}
+		complete = complete && rendersFully(bm)
+	}
+	if complete {
+		if s := renderBlocks(blocks); s != "" {
+			return s
+		}
+		return text
+	}
+	if s := renderBlocks(tables); s != "" {
+		return text + "\n\n" + s
+	}
+	return text
+}
+
+// rendersFully reports whether renderBlocks keeps all message text of a block.
+// Unknown block types report false.
+func rendersFully(block map[string]any) bool {
+	switch stringVal(block, "type") {
+	case "section":
+		return len(getArray(block, "fields")) == 0
+	case "header", "context", "rich_text", "table":
+		return true
+	case "divider", "actions", "input": // no message text
+		return true
+	}
+	return false
+}
+
+// mrkdwnEscaper escapes the characters Slack escapes in a message's "text".
+// rich_text elements carry them raw, so a typed "<@U1>" would otherwise look
+// like a real mention.
+var mrkdwnEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
+
 // renderRichText renders a "rich_text" block as Slack mrkdwn-style text.
 func renderRichText(block map[string]any) string {
 	var parts []string
@@ -68,15 +113,15 @@ func renderInline(elements []any) string {
 				var inner strings.Builder
 				for ; i < len(elements) && isBold(toRecord(elements[i])); i++ {
 					run := toRecord(elements[i])
-					inner.WriteString(applyStyle(stringVal(run, "text"), withoutBold(toRecord(run["style"]))))
+					inner.WriteString(applyStyle(mrkdwnEscaper.Replace(stringVal(run, "text")), withoutBold(toRecord(run["style"]))))
 				}
 				i--
 				b.WriteString(applyStyle(inner.String(), bold))
 				continue
 			}
-			b.WriteString(applyStyle(stringVal(el, "text"), toRecord(el["style"])))
+			b.WriteString(applyStyle(mrkdwnEscaper.Replace(stringVal(el, "text")), toRecord(el["style"])))
 		case "link":
-			url, text := stringVal(el, "url"), stringVal(el, "text")
+			url, text := mrkdwnEscaper.Replace(stringVal(el, "url")), mrkdwnEscaper.Replace(stringVal(el, "text"))
 			if text == "" || text == url {
 				b.WriteString(applyStyle("<"+url+">", toRecord(el["style"])))
 			} else {
@@ -99,7 +144,7 @@ func renderInline(elements []any) string {
 			}
 			b.WriteString(":" + stringVal(el, "name") + ":")
 		case "date":
-			b.WriteString(stringVal(el, "fallback"))
+			b.WriteString(mrkdwnEscaper.Replace(stringVal(el, "fallback")))
 		}
 	}
 	return b.String()
