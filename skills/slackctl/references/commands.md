@@ -6,10 +6,10 @@ Run `slackctl --help` (or `slackctl <command> --help`) for the full option list.
 
 - `slackctl auth whoami` — show configured workspaces + token sources (secrets redacted)
 - `slackctl auth test [--workspace <url-or-unique-substring>]` — verify credentials (`auth.test`)
-- `slackctl auth import-desktop` — import browser-style creds from Slack Desktop (macOS)
-- `slackctl auth import-chrome` — import creds from Chrome (macOS)
-- `slackctl auth import-brave` — import creds from Brave (macOS)
-- `slackctl auth import-firefox` — import creds from Firefox profile storage (macOS/Linux)
+- `slackctl auth import-desktop` — import browser-style creds from Slack Desktop (macOS/Linux/Windows)
+- `slackctl auth import-chrome` — import creds from Chrome (macOS/Linux/Windows)
+- `slackctl auth import-brave` — import creds from Brave (macOS/Linux/Windows)
+- `slackctl auth import-firefox` — import creds from Firefox profile storage (macOS/Linux/Windows)
 - `slackctl auth parse-curl` — read a copied Slack cURL command from stdin and save creds
 - `slackctl auth add --workspace-url <url> [--token <xoxb/xoxp> | --xoxc <xoxc> --xoxd <xoxd>]`
 - `slackctl auth set-default <workspace-url>`
@@ -33,6 +33,14 @@ Run `slackctl --help` (or `slackctl <command> --help`) for the full option list.
     - `--limit <n>` (default `50`)
     - `--fetch` (also retrieve unread message content)
     - `--max-per-channel <n>` (default `10`, with `--fetch`)
+
+- `slackctl message saved`
+  - Lists saved-for-later messages (Slack's "Later" list). On Enterprise Grid the
+    enterprise workspace is used automatically when needed.
+  - Options:
+    - `--limit <n>` (default `50`)
+    - `--filter <saved|completed|archived>` (`saved` = in progress; default all)
+    - `--fetch` (also retrieve message content)
 
 - `slackctl message threads`
   - Lists threads you replied in, were mentioned in, or follow, newest activity first
