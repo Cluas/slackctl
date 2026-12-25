@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // MessageSummary is the core message data structure.
@@ -17,6 +18,7 @@ type MessageSummary struct {
 	UserName    string              `json:"user_name,omitempty"`
 	Text        string              `json:"text,omitempty"`
 	Attachments []AttachmentSummary `json:"attachments,omitempty"`
+	BlocksText  string              `json:"blocks_text,omitempty"`
 	Reactions   []Reaction          `json:"reactions,omitempty"`
 	Files       []FileSummary       `json:"files,omitempty"`
 	ReplyCount  int                 `json:"reply_count,omitempty"`
@@ -141,6 +143,14 @@ func parseMessage(msg map[string]any, channelID string) *MessageSummary {
 		summary.Text = renderBlockKitText(msg)
 	} else if blocks, ok := msg["blocks"].([]any); ok && hasBlockType(blocks, "table") {
 		summary.Text = textWithTables(summary.Text, blocks)
+	}
+
+	// Bots often send a one-line "text" for notifications and put the actual
+	// body in blocks. Blocks that only mirror "text" are left out.
+	if blocks, ok := msg["blocks"].([]any); ok && includeAttachments() && summary.Text != "" {
+		if s := renderBlocks(blocks); hasNewWords(s, summary.Text) {
+			summary.BlocksText = s
+		}
 	}
 
 	// Attachment bodies roughly double the size of a channel's output, so they
@@ -322,6 +332,11 @@ func renderBlocks(blocks []any) string {
 			if v := renderTextObject(bm["text"]); v != "" {
 				lines = append(lines, v)
 			}
+			for _, f := range getArray(bm, "fields") {
+				if v := renderTextObject(f); v != "" {
+					lines = append(lines, v)
+				}
+			}
 		case "rich_text":
 			if v := renderRichText(bm); v != "" {
 				lines = append(lines, v)
@@ -351,6 +366,25 @@ func renderBlocks(blocks []any) string {
 		lines = lines[:n-1]
 	}
 	return strings.Join(lines, "\n")
+}
+
+// hasNewWords reports whether s contains a word that text does not. Comparing
+// words ignores the small differences between blocks and the "text" that
+// mirrors them, such as whitespace, markup, or 🎉 versus :tada:.
+func hasNewWords(s, text string) bool {
+	words := func(s string) []string {
+		return strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	}
+	known := map[string]bool{}
+	for _, w := range words(text) {
+		known[w] = true
+	}
+	for _, w := range words(s) {
+		if !known[w] {
+			return true
+		}
+	}
+	return false
 }
 
 // renderTextObject extracts text from a Block Kit text object

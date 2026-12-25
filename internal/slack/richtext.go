@@ -45,9 +45,7 @@ func textWithTables(text string, blocks []any) string {
 // Unknown block types report false.
 func rendersFully(block map[string]any) bool {
 	switch stringVal(block, "type") {
-	case "section":
-		return len(getArray(block, "fields")) == 0
-	case "header", "context", "rich_text", "table":
+	case "section", "header", "context", "rich_text", "table":
 		return true
 	case "divider", "actions", "input": // no message text
 		return true
