@@ -93,6 +93,8 @@ channels, the output is `[]`.
 }
 ```
 
+`messages` / `files` is `[]` when nothing matches.
+
 ## File shapes
 
 - `file upload` returns the uploaded file info:
