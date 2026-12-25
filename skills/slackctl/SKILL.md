@@ -289,9 +289,12 @@ slackctl user get U01AAAA
 
 ## Custom emoji
 
+List the workspace's custom emoji with their image URLs (aliases resolved; an
+alias of a standard emoji has an empty `url`):
+
 ```bash
-# Workspace custom emoji: name -> image URL (aliases resolved)
-slackctl emoji list | jq -r '.[] | select(.url != "") | "\(.name)\t\(.url)"'
+slackctl emoji list
+slackctl emoji list | jq '.[] | select(.alias_of | not)'
 ```
 
 ## Listen for new messages (real time)
