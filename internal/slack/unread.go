@@ -9,7 +9,8 @@ type UnreadChannel struct {
 	ChannelID   string           `json:"channel_id"`
 	ChannelName string           `json:"channel_name,omitempty"`
 	UnreadCount int              `json:"unread_count"`
-	Messages    []MessageSummary `json:"messages,omitempty"`
+	Messages    []MessageSummary `json:"messages,omitzero"`
+	Error       string           `json:"error,omitempty"` // set when --fetch failed for this channel
 }
 
 // FetchUnreadChannels returns channels that have unread messages.
@@ -26,7 +27,7 @@ func (c *Client) FetchUnreadChannels(limit int) ([]UnreadChannel, error) {
 		return nil, err
 	}
 
-	var unreads []UnreadChannel
+	unreads := []UnreadChannel{}
 
 	// Collect from channels, mpims, ims
 	for _, key := range []string{"channels", "mpims", "ims"} {
@@ -79,7 +80,7 @@ func (c *Client) FetchUnreadMessages(channelID string, maxMessages int) ([]Messa
 		"oldest":  lastRead,
 		"limit":   strconv.Itoa(min(maxMessages, 200)),
 	}
-	var messages []MessageSummary
+	messages := []MessageSummary{}
 	for {
 		resp, err := c.API("conversations.history", params)
 		if err != nil {

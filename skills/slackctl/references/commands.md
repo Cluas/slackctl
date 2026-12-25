@@ -100,6 +100,16 @@ Run `slackctl --help` (or `slackctl <command> --help`) for the full option list.
 - `slackctl search messages <query> [--limit <n>]`
 - `slackctl search files <query> [--limit <n>]`
 
+`--limit` above 100 is fetched as several pages of 100 (Slack's per-page maximum).
+
+Query tips (Slack search behavior, not slackctl):
+- A bare keyword also matches channel names, so a keyword that is part of a channel's name
+  returns most messages of that channel. Quote the phrase (`'"keyword"'`) or exclude the
+  channel with `-in:channel`.
+- Unquoted CJK or multi-word queries are split into words. Quote exact phrases.
+- `after:` / `before:` / `on:` take a date only (`after:2026-01-31`) and are exclusive.
+  A time such as `after:2026-01-31T10:00` returns no results. Filter on `ts` for finer ranges.
+
 ## Canvas
 
 - `slackctl canvas get <canvas-url-or-id> [--max-chars <n>]`
@@ -110,6 +120,10 @@ Run `slackctl --help` (or `slackctl <command> --help`) for the full option list.
 
 - `slackctl user list [--limit <n>] [--include-bots]`
 - `slackctl user get <U...|@handle|handle>`
+
+## Emoji
+
+- `slackctl emoji list` — workspace custom emoji as a JSON array of `{name, url, alias_of?}`, sorted by name. Aliases are resolved to the target's image URL; an alias of a standard (Unicode) emoji has an empty `url` and `alias_of` set. Read-only.
 
 ## Listen
 
