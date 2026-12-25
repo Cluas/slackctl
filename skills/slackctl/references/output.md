@@ -73,7 +73,8 @@ neither (such as link unfurls, which render through `blocks`) are omitted.
 
 `thread_ts` is the root message; pass it to `message list <channel> --thread-ts`. `unread` is
 `latest > last_read`. `priority` appears when Slack marks the thread as priority. `messages`
-(root first) is only present with `--fetch`; if fetching a thread fails, that thread has an
+is only present with `--fetch`: the root, then the newest replies in time order (only unread
+ones when `unread` is true); if fetching a thread fails, that thread has an
 `error` string instead.
 
 - `message unread` returns an array of channels with unread info:

@@ -390,6 +390,9 @@ func newMessageThreadsCmd() *cobra.Command {
 Uses subscriptions.thread.getTimestamps, the undocumented endpoint behind the
 Slack client's Threads view. Requires browser auth (xoxc/xoxd).`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if fetchMessages && maxPerThread < 1 {
+				return fmt.Errorf("--max-per-thread must be at least 1, got %d", maxPerThread)
+			}
 			client, _, err := auth.ResolveClient(workspaceFlag)
 			if err != nil {
 				return err
@@ -416,7 +419,11 @@ Slack client's Threads view. Requires browser auth (xoxc/xoxd).`,
 				}
 				threads[i].ChannelName = names[ch]
 				if fetchMessages {
-					msgs, err := client.FetchThread(ch, threads[i].ThreadTS, maxPerThread)
+					oldest := ""
+					if threads[i].Unread {
+						oldest = threads[i].LastRead
+					}
+					msgs, err := client.FetchLatestReplies(ch, threads[i].ThreadTS, oldest, maxPerThread)
 					if err != nil {
 						threads[i].Error = err.Error()
 						continue
@@ -429,8 +436,8 @@ Slack client's Threads view. Requires browser auth (xoxc/xoxd).`,
 	}
 	cmd.Flags().IntVar(&limit, "limit", 50, "Max threads to return")
 	cmd.Flags().BoolVar(&unreadOnly, "unread", false, "Only threads with unread replies")
-	cmd.Flags().BoolVar(&fetchMessages, "fetch", false, "Also fetch thread messages (root first)")
-	cmd.Flags().IntVar(&maxPerThread, "max-per-thread", 10, "Max messages per thread (with --fetch)")
+	cmd.Flags().BoolVar(&fetchMessages, "fetch", false, "Also fetch each thread's root and newest replies (unread replies only, if it has any)")
+	cmd.Flags().IntVar(&maxPerThread, "max-per-thread", 10, "Max messages per thread, including the root (with --fetch)")
 	return cmd
 }
 
