@@ -79,7 +79,10 @@ and each table as a Markdown table (first row as header):
 ]
 ```
 
-The `messages` field is only present when `--fetch` is used.
+The `messages` field is only present when `--fetch` is used. With `--fetch`, it is `[]` when
+the channel has nothing new. If fetching a channel fails, that channel has an `error` string
+(for example `"Slack API error: not_in_channel"`) instead of `messages`. With no unread
+channels, the output is `[]`.
 
 ## Search shapes
 
@@ -100,6 +103,8 @@ The `messages` field is only present when `--fetch` is used.
   "total": 5
 }
 ```
+
+`messages` / `files` is `[]` when nothing matches.
 
 ## File shapes
 
