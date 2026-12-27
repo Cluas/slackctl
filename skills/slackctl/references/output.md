@@ -6,6 +6,8 @@ All commands print JSON to stdout.
 
 - `auth whoami` redacts secrets in its output.
 - Empty/null values may be omitted via `omitempty`.
+- With no results, `message list` (including `--thread-ts`), `channel list` and
+  `user list` return `[]`. For `file list`, the `files` field is `[]`.
 
 ## Message shapes
 
