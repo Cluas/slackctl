@@ -51,6 +51,7 @@ func newAuthWhoamiCmd() *cobra.Command {
 				Workspaces []sanitized `json:"workspaces"`
 			}
 			out.Default = creds.Default
+			out.Workspaces = []sanitized{}
 			for _, w := range creds.Workspaces {
 				s := sanitized{
 					WorkspaceURL:  w.WorkspaceURL,

@@ -29,7 +29,7 @@ func (c *Client) ListUsers(limit int, includeBots bool) ([]User, error) {
 	params := map[string]string{
 		"limit": strconv.Itoa(min(limit, 200)),
 	}
-	var all []User
+	all := []User{}
 	for {
 		resp, err := c.API("users.list", params)
 		if err != nil {

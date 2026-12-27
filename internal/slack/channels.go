@@ -66,7 +66,7 @@ func (c *Client) ListConversations(types string, limit int, excludeArchived bool
 		"exclude_archived": strconv.FormatBool(excludeArchived),
 		"limit":            strconv.Itoa(min(limit, 200)),
 	}
-	var all []Channel
+	all := []Channel{}
 	for {
 		resp, err := c.API("users.conversations", params)
 		if err != nil {

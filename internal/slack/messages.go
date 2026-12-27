@@ -74,7 +74,7 @@ func (c *Client) FetchThread(channelID, threadTS string, limit int) ([]MessageSu
 		"ts":      threadTS,
 		"limit":   strconv.Itoa(limit),
 	}
-	var all []MessageSummary
+	all := []MessageSummary{}
 	for {
 		resp, err := c.API("conversations.replies", params)
 		if err != nil {
@@ -103,7 +103,7 @@ func (c *Client) FetchChannelHistory(channelID string, limit int) ([]MessageSumm
 		"channel": channelID,
 		"limit":   strconv.Itoa(min(limit, 200)),
 	}
-	var all []MessageSummary
+	all := []MessageSummary{}
 	for {
 		resp, err := c.API("conversations.history", params)
 		if err != nil {

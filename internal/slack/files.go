@@ -92,7 +92,7 @@ func (c *Client) ListFiles(channelID, userID, types string, limit int) (*FileLis
 		params["types"] = types
 	}
 
-	var allFiles []FileInfo
+	allFiles := []FileInfo{}
 	total := 0
 	for {
 		resp, err := c.API("files.list", params)
