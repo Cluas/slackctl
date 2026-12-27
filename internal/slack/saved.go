@@ -44,7 +44,7 @@ func (c *Client) FetchSavedItems(filter string, limit int) (*SavedList, error) {
 		params["filter"] = filter
 	}
 
-	result := &SavedList{}
+	result := &SavedList{Items: []SavedItem{}}
 	for {
 		resp, err := c.API("saved.list", params)
 		if err != nil {

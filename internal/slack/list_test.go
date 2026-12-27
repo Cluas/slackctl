@@ -25,6 +25,8 @@ func TestEmptyListsMarshalAsArrays(t *testing.T) {
 		{"channel list", func() (any, error) { return c.ListConversations("public_channel", 20, true) }, "[]"},
 		{"user list without bots", func() (any, error) { return c.ListUsers(20, false) }, "[]"},
 		{"file list", func() (any, error) { return c.ListFiles("", "", "", 20) }, `{"files":[],"total":0}`},
+		{"message saved", func() (any, error) { return c.FetchSavedItems("", 20) },
+			`{"counts":{"total":0,"uncompleted":0,"completed":0,"archived":0},"items":[]}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
