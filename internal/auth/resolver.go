@@ -52,7 +52,7 @@ func ResolveClient(workspaceSelector string) (*slack.Client, *Workspace, error) 
 		return slack.NewClient(ws.Auth, ws.WorkspaceURL), ws, nil
 	}
 
-	return nil, nil, fmt.Errorf("no Slack credentials available. Run \"agent-slack auth add\" or set SLACK_TOKEN")
+	return nil, nil, fmt.Errorf("no Slack credentials available. Run \"slackctl auth import-desktop\" or \"slackctl auth add\", or set SLACK_TOKEN")
 }
 
 // ResolveEnterpriseClient finds a stored workspace with an enterprise URL
