@@ -1,263 +1,212 @@
+<div align="center">
+
+<img src="docs/logo.svg" width="112" alt="slackctl logo">
+
 # slackctl
 
-A fast, single-binary Slack CLI for AI agents and humans. Written in Go.
+### Slack for your AI agent, with the login you already have.
 
-Website: https://blog.cluas.eu.org/slackctl/
+A single-binary Slack CLI for AI agents and humans.<br>
+Read threads, catch up on unreads, search, send messages and watch for replies. Every result is JSON.
 
-## Features
+[![Release](https://img.shields.io/github/v/release/Cluas/slackctl?label=release&color=4A154B)](https://github.com/Cluas/slackctl/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/Cluas/slackctl/ci.yml?branch=main&label=CI)](https://github.com/Cluas/slackctl/actions/workflows/ci.yml) [![Stars](https://img.shields.io/github/stars/Cluas/slackctl?style=flat&color=4A154B)](https://github.com/Cluas/slackctl/stargazers) [![License](https://img.shields.io/badge/license-MIT-4A154B)](LICENSE)<br>
+![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-0078D4) ![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black)
 
-- **Single binary** — no Node.js, no runtime dependencies; macOS, Linux & Windows (amd64/arm64)
-- **Auto-auth** — extracts tokens from Slack Desktop, Chrome, Brave, Firefox (cross-platform: macOS Keychain, Linux Secret Service, Windows DPAPI)
-- **Browser auth** — works with `xoxc` + `xoxd` cookie (no bot token required)
-- **AI-friendly** — JSON output, designed for agent tool use
-- **Full Slack API** — messages, channels, users, search, canvas, reactions
+**[Website](https://blog.cluas.eu.org/slackctl/)** &nbsp;·&nbsp; **[Download](https://github.com/Cluas/slackctl/releases/latest)** &nbsp;·&nbsp; **[Commands](skills/slackctl/references/commands.md)** &nbsp;·&nbsp; **[Output shapes](skills/slackctl/references/output.md)** &nbsp;·&nbsp; **English** · [简体中文](README.zh-CN.md)
 
-## Install
+</div>
 
-### Homebrew (macOS / Linux)
+<br>
+
+```console
+$ slackctl message threads --unread --fetch | jq -c '.[] | [.channel_name, .messages[].text]'
+["release","Shipping 2.4 today?","Yes, after the migration"]
+["incidents","API latency is up","Rolled back, back to normal"]
+```
+
+## Is slackctl for you?
+
+- **No app to install, no bot token to request.** slackctl imports the session from Slack Desktop, Chrome, Brave or Firefox, so it sees what you see.
+- **Made for agents.** Results are JSON, and the repo ships an agent skill for Claude Code, Codex, Gemini CLI and others.
+- **Covers what a bot can't see.** Your unreads, the threads you follow and your Later list.
+- **One static binary.** No Node.js, no runtime dependencies. macOS, Linux and Windows, on amd64 and arm64.
+
+If you are building an app that other people install, use Slack's official SDKs and a bot token instead. With an imported session, slackctl acts as **you**: messages it sends come from your account. Some commands also rely on endpoints Slack does not document, which can change without notice.
+
+## Quick start
+
+**1 · Install.**
 
 ```bash
+# macOS / Linux
 brew tap cluas/tap
 brew install slackctl
 ```
 
-### Scoop (Windows)
-
 ```powershell
+# Windows
 scoop bucket add cluas https://github.com/cluas/scoop-bucket
 scoop install slackctl
 ```
 
-### Prebuilt binaries (macOS / Linux / Windows)
+<details>
+<summary>Other ways: prebuilt binaries, Go, from source</summary>
 
-Download an archive for your OS/arch from the [releases page](https://github.com/cluas/slackctl/releases),
-extract it, and put `slackctl` (or `slackctl.exe` on Windows) on your `$PATH`.
+<br>
 
-### Go install
+- **Prebuilt binaries**: download the archive for your OS and architecture from the [releases page](https://github.com/Cluas/slackctl/releases), extract it, and put `slackctl` (`slackctl.exe` on Windows) on your `PATH`.
+- **Go**: `go install github.com/cluas/slackctl/cmd/slackctl@latest`
+- **From source**:
 
-```bash
-go install github.com/cluas/slackctl/cmd/slackctl@latest
-```
+  ```bash
+  git clone https://github.com/cluas/slackctl.git
+  cd slackctl
+  make build            # binary for the current platform
+  make cross            # every platform, into dist/
+  ```
 
-### From source
+</details>
 
-```bash
-git clone https://github.com/cluas/slackctl.git
-cd slackctl
-make build            # binary for the current platform
-make cross            # cross-compile for all platforms into dist/
-```
-
-Manual single-target cross-compile (no Make):
+**2 · Import your login.** Pick the app where you are signed in to Slack:
 
 ```bash
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o slackctl.exe ./cmd/slackctl/
-```
-
-## Quick start
-
-```bash
-# Import credentials from Slack Desktop
-slackctl auth import-desktop
-
-# Or from browser
-slackctl auth import-chrome
-slackctl auth import-firefox
-slackctl auth import-brave
-
-# Or add manually
-slackctl auth add --workspace-url https://myteam.slack.com --xoxc xoxc-... --xoxd xoxd-...
-
-# Verify
+slackctl auth import-desktop      # or import-chrome, import-brave, import-firefox
 slackctl auth test
 ```
 
-## Usage
-
-```
-slackctl
-├── auth
-│   ├── whoami              # Show configured workspaces
-│   ├── test                # Verify credentials (auth.test)
-│   ├── add                 # Add token or xoxc/xoxd manually
-│   ├── import-desktop      # Extract from Slack Desktop app
-│   ├── import-chrome       # Extract from Chrome (macOS)
-│   ├── import-brave        # Extract from Brave (macOS)
-│   ├── import-firefox      # Extract from Firefox
-│   ├── parse-curl          # Extract from cURL command (stdin)
-│   ├── set-default         # Set default workspace
-│   └── remove              # Remove a workspace
-├── message
-│   ├── get <target> [ts]   # Fetch a single message
-│   ├── list <target>       # List channel history or thread
-│   ├── send <target> <text># Post a message
-│   ├── edit <target> <ts>  # Edit a message
-│   ├── delete <target> [ts]# Delete a message
-│   ├── react add|remove    # Manage reactions
-│   ├── saved               # List saved-for-later messages (Later)
-│   └── threads             # List threads you are subscribed to
-├── canvas
-│   └── get <url-or-id>     # Fetch canvas as Markdown
-├── search
-│   ├── messages <query>    # Search messages
-│   └── files <query>       # Search files
-├── user
-│   ├── list                # List workspace users
-│   └── get <id-or-handle>  # Get user info
-├── emoji
-│   └── list                # List workspace custom emoji
-├── channel
-│   ├── list                # List conversations
-│   ├── new <name>          # Create a channel
-│   ├── invite <ch> <users> # Invite users
-│   └── mark <ch> <ts>      # Mark as read
-└── listen                  # Stream real-time events as JSON Lines
-```
-
-### listen: real-time event stream
-
-`slackctl listen` opens a real-time websocket via `rtm.connect` (works with
-browser `xoxc` + `d` cookie auth) and prints one
-JSON object per line on stdout. Diagnostics go to stderr. It is read-only:
-it never sends messages, marks anything read, or reacts.
-
-Not supported on Enterprise Grid org-level sessions
-(`*.enterprise.slack.com`): Slack refuses `rtm.connect` there with
-`enterprise_is_restricted`, and `listen` exits with a `_connect_error` line.
-
-How it works:
-
-1. Calls `rtm.connect` to get a one-time `wss://` URL and your own identity.
-2. Dials the websocket with the same TLS fingerprint, `d` cookie and
-   User-Agent used for API calls, so browser-session credentials work.
-3. Prints `_connected` on the first `hello`, then one line per event that
-   passes the filters below, until you press Ctrl-C (exit 0).
+**3 · Try it.**
 
 ```bash
-# Every new message in conversations you are in
-slackctl listen
-
-# Pick a workspace when you have several
-slackctl listen --workspace myteam
-
-# Only DMs, group DMs, and messages that @-mention you
-slackctl listen --mentions-or-dms | jq -r --unbuffered \
-  'select(.type=="message") | "\(.channel) \(.user): \(.text)"'
-
-# Several event types; edits/deletes and bot messages filtered as you like
-slackctl listen --types message,reaction_added --all-subtypes --include-bots=false
-
-# Everything Slack sends (empty --types), saved for later analysis
-slackctl listen --types "" > events.jsonl
-
-# Extract button / link URLs from bot messages (attachments + blocks)
-slackctl listen | jq -r --unbuffered \
-  '.attachments[]?.actions[]?.url // empty, .blocks[]?.elements[]?.url // empty'
+slackctl message unread --fetch
+slackctl message list general --limit 20
 ```
 
-| Flag | Default | Description |
-|---|---|---|
-| `--types` | `message` | Comma-separated event types to emit; empty string = all |
-| `--mentions-or-dms` | `false` | Only DMs (`D…` / `channel_type: im`), group DMs (`is_mpim`, resolved via `conversations.info` and cached), or text that mentions you exactly (`<@your-id>` or `<@your-id\|label>`) |
-| `--include-bots` | `true` | Include bot messages (`--include-bots=false` to drop). A message counts as a bot message if it has a `bot_id` or subtype `bot_message`, so app messages with an empty subtype are dropped too |
-| `--all-subtypes` | `false` | Also emit `message_changed`, `message_deleted`, joins, etc. |
-
-All filtering happens locally: Slack streams every event your account can
-see over the websocket, and `slackctl` decides what to print. RTM has no
-per-channel subscription, so filters reduce output, not network traffic; in a
-large workspace with many joined channels, expect the full event volume to be
-received even with `--mentions-or-dms`.
-
-By default only message subtypes that carry new content are emitted: plain
-messages, `bot_message`, `thread_broadcast`, `file_share`, `me_message`.
-Non-message events (e.g. `reaction_added`) are emitted whenever their type
-is in `--types`, as the **original Slack payload, unchanged** (the other
-filters and the fields below apply to `message` events only).
-
-`message` line fields: `type, subtype, channel, ts, thread_ts, user, bot_id,
-text` (max 2000 chars), `from_self, is_mention, is_dm, event_ts, deleted_ts`, plus
-`attachments` and `blocks` passed through unchanged when present (bot messages
-often keep their button URLs there). For `message_changed`, content fields come
-from the nested edited message; for `message_deleted`, they come from
-`previous_message`, and `ts` / `deleted_ts` are the removed message's timestamp
-(`event_ts` is when it was deleted). Your own messages are kept and flagged
-`"from_self": true`.
-
-```json
-{"type":"message","channel":"D0123ABCD","ts":"1700000000.000100","user":"U0123ABCD","text":"hi <@U0SELF>","from_self":false,"is_mention":true,"is_dm":true}
-```
-
-Control lines:
-
-- `{"type":"_connected","self":{...},"via":"rtm.connect",...}` on first `hello`
-- `{"type":"_reconnected",...}` after any later reconnect (events sent while
-  disconnected are not replayed; use `message list` to backfill)
-- `{"type":"_auth_error","error":"..."}` when credentials are rejected
-  (`invalid_auth` / `not_authed` / `token_revoked` / `token_expired` /
-  `account_inactive`); the process then exits non-zero. Re-run
-  `slackctl auth import-desktop` (or your usual auth command) and restart.
-- `{"type":"_connect_error","error":"..."}` when Slack refuses `rtm.connect`
-  for a reason retrying cannot fix (`enterprise_is_restricted` on Enterprise
-  Grid); the process then exits non-zero.
-
-The connection is kept alive with `ping`/`pong` every 20s; a missing pong,
-`goodbye`, or network error triggers reconnect with exponential backoff
-(1s, 2s, 4s … capped at 60s), reusing `reconnect_url` when Slack provides one.
-Group-DM lookups (`conversations.info`) run off the websocket loop, so a slow or
-rate-limited lookup delays output but never the keepalive.
-
-If writing to stdout fails (e.g. disk full), the process logs the error and
-exits non-zero instead of silently dropping events.
-
-Running it as a long-lived process: restart only on non-zero exit, and fix
-credentials first when the last line was `_auth_error` (and give up on
-`_connect_error`), e.g.
+## Use it from an AI agent
 
 ```bash
-until slackctl listen >> events.jsonl; do
-  tail -n1 events.jsonl | grep -qE '"_(auth|connect)_error"' && break
-  sleep 5
-done
-```
-
-## Environment variables
-
-| Variable | Description |
-|---|---|
-| `SLACK_TOKEN` | Slack token (xoxb-/xoxp-/xoxc-) |
-| `SLACK_COOKIE_D` | Browser cookie `d` value (required for xoxc tokens) |
-| `SLACK_WORKSPACE_URL` | Workspace URL (required for browser auth) |
-
-Environment variables take precedence over stored credentials.
-
-## Agent skill
-
-This repo ships an agent skill at `skills/slackctl/` compatible with Claude Code, Codex, Gemini CLI, etc.
-
-```bash
-# Recommended (via skills.sh)
 npx skills add cluas/slackctl -g
 ```
 
+Restart your agent session, then ask for things like:
+
+> - Summarize this Slack thread: `<url>`
+> - What did I miss in Slack today?
+> - Tell me when someone replies in this thread
+
 <details>
-<summary>Manual installation</summary>
+<summary>Install the skill without npx</summary>
+
+<br>
 
 ```bash
 git clone https://github.com/cluas/slackctl.git
 bash slackctl/scripts/install-skill.sh
 ```
 
+This copies the skill to `~/.claude/skills/` and `~/.agents/skills/`.
+
 </details>
 
-This installs the skill to `~/.claude/skills/` and `~/.agents/skills/`. Restart your agent session to activate.
+## What it does
 
-## Credentials storage
+| | |
+| :-- | :-- |
+| **`message`** | Get, list, send (including Block Kit), edit and delete messages; add and remove reactions |
+| **`message unread`** | Channels with unread messages, with their content if you add `--fetch` |
+| **`message threads`** | Threads you follow, newest activity first |
+| **`message saved`** | Your saved-for-later list |
+| **`search`** | Search messages and files |
+| **`listen`** | Stream new messages, mentions and DMs in real time, as JSON Lines |
+| **`file`** | Upload (from stdin too), download, list, inspect and delete files |
+| **`channel`** | List, create, invite, mark as read |
+| **`user`** | List users, or look one up by ID or handle |
+| **`canvas`** | Fetch a canvas as Markdown |
+| **`emoji`** | List the workspace's custom emoji |
+| **`auth`** | Import or add credentials, test them, switch workspaces |
 
-Credentials are stored in `~/.config/agent-slack/credentials.json` (compatible with [agent-slack](https://github.com/stablyai/agent-slack)).
+### Read
+
+```bash
+slackctl message get "https://myteam.slack.com/archives/C0123ABCD/p1700000000000100"
+slackctl message list general --thread-ts 1700000000.000100
+slackctl search messages "deploy failed" --limit 50
+```
+
+Bots often put the real content in attachments or blocks. Add `--attachments` to include it.
+
+### Write
+
+```bash
+slackctl message send general "deploy finished"
+slackctl message send U0123ABCD "hello via DM"
+slackctl message send general "on it" --thread-ts 1700000000.000100
+slackctl message react add general 1700000000.000100 eyes
+cat build.log | slackctl file upload - general --filename build.log
+```
+
+### Watch
+
+```bash
+slackctl listen --mentions-or-dms
+```
+
+`listen` keeps a websocket open, reconnects by itself, and never writes to Slack. It does not work with Enterprise Grid org-level sessions. Filters, event fields and how to run it long-term are in [docs/listen.md](docs/listen.md).
+
+### Several workspaces
+
+```bash
+slackctl message list general --workspace myteam
+slackctl auth set-default https://myteam.slack.com
+```
+
+`--workspace` takes the full URL or any unique part of it.
+
+## Authentication
+
+Imports work on macOS, Linux and Windows. Cookies are decrypted with the macOS Keychain, the Linux Secret Service or Windows DPAPI; Firefox needs no decryption.
+
+You can also add credentials by hand, including a standard `xoxb-` or `xoxp-` token:
+
+```bash
+slackctl auth add --workspace-url https://myteam.slack.com --xoxc xoxc-... --xoxd xoxd-...
+slackctl auth add --workspace-url https://myteam.slack.com --token xoxb-...
+```
+
+`message unread`, `message threads` and `message saved` need a browser login (`xoxc` + `xoxd`), not a standard token.
+
+Environment variables take precedence over stored credentials:
+
+| Variable | Description |
+| :-- | :-- |
+| `SLACK_TOKEN` | Slack token (`xoxb-`, `xoxp-` or `xoxc-`) |
+| `SLACK_COOKIE_D` | The `d` cookie, required with an `xoxc-` token |
+| `SLACK_WORKSPACE_URL` | Workspace URL, required with an `xoxc-` token |
+
+## Privacy
+
+slackctl talks only to Slack: there is no server in between and no telemetry. Credentials are stored **unencrypted** in `~/.config/agent-slack/credentials.json`, readable only by your user on macOS and Linux. They give full access to your Slack account, so treat that file like a password. `auth whoami` redacts them.
+
+When an agent runs slackctl, the messages it reads go to that agent's model provider.
+
+## Documentation
+
+| | |
+| :-- | :-- |
+| **[Commands](skills/slackctl/references/commands.md)** | Every command and flag |
+| **[Output shapes](skills/slackctl/references/output.md)** | The JSON each command prints |
+| **[Targets](skills/slackctl/references/targets.md)** | Message URLs, channel names and IDs |
+| **[listen](docs/listen.md)** | Real-time events in detail |
+| **[Contributing](CONTRIBUTING.md)** | Build, test and send a pull request |
+
+## Contributing
+
+[Issues](https://github.com/Cluas/slackctl/issues) and pull requests are welcome.
+
+If slackctl is useful to you, **a ⭐ helps others find it.**
 
 ## Acknowledgements
 
-This project is a Go rewrite of [agent-slack](https://github.com/stablyai/agent-slack) by [stablyai](https://github.com/stablyai). Thanks to the original authors for the excellent design and architecture that made this port straightforward.
+slackctl is a Go rewrite of [agent-slack](https://github.com/stablyai/agent-slack) by [stablyai](https://github.com/stablyai), and shares its credentials file. Thanks to the original authors for a design that made the port straightforward.
 
 ## License
 
