@@ -72,7 +72,7 @@ func renderRichText(block map[string]any) string {
 // renderRichTextElement renders one block-level element of a rich_text block.
 func renderRichTextElement(el map[string]any) string {
 	switch stringVal(el, "type") {
-	case "rich_text_section":
+	case "rich_text_section", "rich_text_header":
 		return strings.TrimRight(renderInline(getArray(el, "elements")), "\n")
 	case "rich_text_list":
 		indent := strings.Repeat("  ", intVal(el, "indent"))
