@@ -42,15 +42,40 @@ func textWithTables(text string, blocks []any) string {
 }
 
 // rendersFully reports whether renderBlocks keeps all message text of a block.
-// Unknown block types report false.
+// Unknown block types, and unknown elements inside rich_text, report false.
 func rendersFully(block map[string]any) bool {
 	switch stringVal(block, "type") {
-	case "section", "header", "context", "rich_text", "table":
+	case "section", "header", "context":
 		return true
+	case "table": // "text" never has the table, so there is nothing to fall back to
+		return true
+	case "rich_text":
+		return richTextRendersFully(getArray(block, "elements"))
 	case "divider", "actions", "input": // no message text
 		return true
 	}
 	return false
+}
+
+// richTextRendersFully reports whether renderRichTextElement and renderInline
+// know every element, at any depth. Keep the types in sync with both.
+func richTextRendersFully(elements []any) bool {
+	for _, e := range elements {
+		el := toRecord(e)
+		switch stringVal(el, "type") {
+		case "rich_text_section", "rich_text_header", "rich_text_list",
+			"rich_text_preformatted", "rich_text_quote":
+			if !richTextRendersFully(getArray(el, "elements")) {
+				return false
+			}
+		case "rich_text_divider": // no message text
+		case "text", "link", "user", "usergroup", "channel", "broadcast",
+			"emoji", "date", "canvas", "file":
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // mrkdwnEscaper escapes the characters Slack escapes in a message's "text".
@@ -141,6 +166,9 @@ func renderInline(elements []any) string {
 				}
 			}
 			b.WriteString(":" + stringVal(el, "name") + ":")
+		case "canvas", "file":
+			// Slack's "text" shows these as the bare file ID too.
+			b.WriteString(stringVal(el, "file_id"))
 		case "date":
 			b.WriteString(mrkdwnEscaper.Replace(stringVal(el, "fallback")))
 		}

@@ -222,3 +222,46 @@ func TestParseMessageKeepsHeadersNextToTables(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestParseMessageKeepsRichTextElementsNextToTables(t *testing.T) {
+	section := func(elems ...any) map[string]any {
+		return map[string]any{"type": "rich_text_section", "elements": elems}
+	}
+	table := map[string]any{"type": "table", "rows": []any{[]any{rtCell(rtText("a", nil))}}}
+	const tableText = "\n\n| a |\n| --- |"
+
+	tests := []struct {
+		name    string
+		element map[string]any
+		want    string
+	}{
+		{"canvas", section(rtText("rendered ", nil), map[string]any{"type": "canvas", "file_id": "F1"}), "rendered F1"},
+		{"file", section(rtText("rendered ", nil), map[string]any{"type": "file", "file_id": "F2"}), "rendered F2"},
+		// Unknown types keep Slack's own text.
+		{"unknown element", map[string]any{"type": "rich_text_new", "elements": []any{rtText("x", nil)}}, "original"},
+		{"unknown inline", section(rtText("rendered ", nil), map[string]any{"type": "new"}), "original"},
+		{"unknown inline in a list", map[string]any{"type": "rich_text_list", "elements": []any{
+			section(map[string]any{"type": "new"}),
+		}}, "original"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			msg := map[string]any{"ts": "1.2", "text": "original", "blocks": []any{
+				map[string]any{"type": "rich_text", "elements": []any{tt.element, map[string]any{"type": "rich_text_divider"}}},
+				table,
+			}}
+			if got := parseMessage(msg, "C1").Text; got != tt.want+tableText {
+				t.Errorf("Text = %q, want %q", got, tt.want+tableText)
+			}
+		})
+	}
+}
+
+func TestParseMessageRendersCanvasWhenTextEmpty(t *testing.T) {
+	msg := map[string]any{"ts": "1.2", "text": "", "blocks": []any{rtCell(
+		rtText("Updated ", nil), map[string]any{"type": "canvas", "file_id": "F1"},
+	)}}
+	if got := parseMessage(msg, "C1").Text; got != "Updated F1" {
+		t.Errorf("Text = %q, want %q", got, "Updated F1")
+	}
+}
