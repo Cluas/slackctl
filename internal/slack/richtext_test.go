@@ -195,3 +195,30 @@ func TestRenderInlineEscapesLikeSlackText(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestParseMessageKeepsHeadersNextToTables(t *testing.T) {
+	msg := map[string]any{
+		"ts":   "123.456",
+		"user": "U123",
+		"text": "Intro\nPlan\nfirst",
+		"blocks": []any{
+			map[string]any{
+				"type": "rich_text",
+				"elements": []any{
+					map[string]any{"type": "rich_text_section", "elements": []any{rtText("Intro\n", nil)}},
+					map[string]any{"type": "rich_text_header", "level": float64(3), "elements": []any{rtText("Plan", nil)}},
+					map[string]any{"type": "rich_text_section", "elements": []any{rtText("first", nil)}},
+				},
+			},
+			map[string]any{
+				"type": "table",
+				"rows": []any{[]any{rtCell(rtText("a", nil)), rtCell(rtText("b", nil))}},
+			},
+		},
+	}
+	got := parseMessage(msg, "C123").Text
+	want := "Intro\nPlan\nfirst\n\n| a | b |\n| --- | --- |"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
